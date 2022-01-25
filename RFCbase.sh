@@ -43,6 +43,29 @@ fi
 ##  "$DEVICE_TYPE" = "broadband"
 ##
 
+if [ "$DEVICE_TYPE" = "broadband" ] && [ "`sysevent get rfc_blob_processing`" != "Completed" ] ;then
+    loop=1
+    retry=1
+    while [ "$loop" = "1" ]
+    do
+        echo_t "Waiting rfc_blob_processing"
+        RFC_STATUS=`sysevent get rfc_blob_processing`
+        if [ "$RFC_STATUS" == "Completed" ] 
+        then
+            echo_t "Webconfig rfc processing completed, breaking the loop"
+            break
+        elif [ "$retry" -gt "6" ]
+        then
+                echo_t " webconfig rfc processing not completed after 10 min , breaking the loop"
+                break
+        else
+                echo_t "Webconfig rfc processing not completed.. Retry:$retry"
+                retry=`expr $retry + 1`
+                sleep 100
+        fi
+    done
+fi
+
 if [ -f /etc/waninfo.sh ]; then
     . /etc/waninfo.sh
     EROUTER_INTERFACE=$(getWanInterfaceName)
