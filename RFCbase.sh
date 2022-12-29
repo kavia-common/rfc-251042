@@ -150,6 +150,12 @@ rfcLogging ()
         echo "`/bin/timestamp` [RFC]:: $1" >> $RFC_LOG_FILE
     fi
 }
+
+tlsLog ()
+{
+    echo "`/bin/timestamp`: $0: $*" >> $LOG_PATH/tlsError.log
+}
+
 #####################################################################
 
 CERT=""
@@ -1269,6 +1275,7 @@ sendHttpRequestToServer()
             CURL_CMD="curl -w '%{http_code}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
         fi
         CURL_CMD_LOG=`echo "$CURL_CMD" | sed -ne 's#oauth_consumer_key=.*oauth_signature.*#-- <hidden> --#p'`
+	FQDN=`echo "$CB_SIGNED_REQUEST"|awk -F/ '{print $3}'`
         rfcLogging "CURL_CMD: $CURL_CMD_LOG"
     else
         if [ "$mTLS_RPI" == "true" ] ; then
@@ -1282,6 +1289,7 @@ sendHttpRequestToServer()
         fi
 
         CURL_CMD_LOG=$CURL_CMD
+        FQDN=`echo "$URL"|awk -F/ '{print $3}'`
     fi
 
     # remove configsethash value from log
@@ -1313,8 +1321,9 @@ sendHttpRequestToServer()
     case $TLSRet in
         35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
             rfcLogging "RFC: HTTPS $TLSFLAG failed to connect to RFC server with curl error code $TLSRet"
-            if [ "$DEVICE_TYPE" != "XHC1" ]; then
-                t2ValNotify "RFCCurlFail_split" "$TLSRet"
+            tlsLog "CERTERR, RFC, $TLSRet, $FQDN"
+            if [ -f /lib/rdk/t2Shared_api.sh ]; then
+               t2ValNotify "certerr_split" "RFC, $TLSRet, $FQDN"
             fi
             ;;
     esac
