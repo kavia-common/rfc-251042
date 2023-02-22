@@ -1899,13 +1899,21 @@ fi
 
 # Check if RFC script is already locked. If yes, RFC processing is in progress, just exit from the shell
 if [ -e ${RFC_SERVICE_LOCK} ] && kill -0 `cat ${RFC_SERVICE_LOCK}`; then
-    if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
-    then
-         MAINT_RFC_INPROGRESS=14
-         eventSender "MaintenanceMGR" $MAINT_RFC_INPROGRESS
-    fi    
-    rfcLogging "RFC: Service in progress. New instance not allowed. Lock file $RFC_SERVICE_LOCK is locked!"
-    exit 1
+    pid=`cat $RFC_SERVICE_LOCK`
+    if [ -d /proc/$pid -a -f /proc/$pid/cmdline ]; then
+        processName=`cat /proc/$pid/cmdline`
+        rfcLogging "proc entry process name: $processName and running process name `basename $0`"
+	if echo "$processName" | grep -q `basename $0`; then
+            rfcLogging "proc entry cmdline and process name matched."
+            if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
+            then
+                MAINT_RFC_INPROGRESS=14
+                eventSender "MaintenanceMGR" $MAINT_RFC_INPROGRESS
+            fi
+            rfcLogging "RFC: Service in progress. New instance not allowed. Lock file $RFC_SERVICE_LOCK is locked!"
+            exit 1
+        fi
+    fi
 fi
 
 # make sure the lockfile is removed when we exit
