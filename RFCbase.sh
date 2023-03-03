@@ -100,6 +100,11 @@ if [ -z $LOG_PATH ]; then
     fi
 fi
 
+if [ "$DEVICE_TYPE" != "broadband" ]; then
+    CURL_LOG_OPTION="%{http_code} %{remote_ip} %{remote_port}"
+else
+    CURL_LOG_OPTION="%{http_code}"
+fi
 
 if [ "$DEVICE_TYPE" = "broadband" ]; then
     RFC_LOG_FILE="$LOG_PATH/dcmrfc.log"
@@ -1270,18 +1275,18 @@ sendHttpRequestToServer()
         CB_SIGNED_REQUEST=`cat /tmp/.signedRequest`
         rm -f /tmp/.signedRequest
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
-            CURL_CMD="curl -w '%{http_code}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --cert-status --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\"" 
+            CURL_CMD="curl -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --cert-status --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
         else
-            CURL_CMD="curl -w '%{http_code}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
+            CURL_CMD="curl -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
         fi
         CURL_CMD_LOG=`echo "$CURL_CMD" | sed -ne 's#oauth_consumer_key=.*oauth_signature.*#-- <hidden> --#p'`
 	FQDN=`echo "$CB_SIGNED_REQUEST"|awk -F/ '{print $3}'`
         rfcLogging "CURL_CMD: $CURL_CMD_LOG"
     else
         if [ "$mTLS_RPI" == "true" ] ; then
-            CURL_CMD="curl --cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp -w '%{http_code}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
+            CURL_CMD="curl --cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
         else
-            CURL_CMD="curl $CERT -w '%{http_code}\n'  -D "/tmp/curl_header" "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG"  -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
+            CURL_CMD="curl $CERT -w '${CURL_LOG_OPTION}\n' -D "/tmp/curl_header" "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG"  -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
         fi
 
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
@@ -1296,7 +1301,7 @@ sendHttpRequestToServer()
     CURL_CMD_LOG=`echo "$CURL_CMD_LOG" | sed -e 's#configsethash:[^[:space:]]\+#configsethash:#g'`
     # remove configsettime value from log
     CURL_CMD_LOG=`echo "$CURL_CMD_LOG" | sed -e 's#configsettime:[^[:space:]]\+#configsettime:#g'`
-    CURL_CMD_LOG=`echo "$CURL_CMD_LOG" | sed 's/devicecert_1.*-w/devicecert_1.pk12<hidden key>/' | sed 's/staticXpkiCr.*-w/staticXpkiCrt.pk12<hidden key>/'`
+    CURL_CMD_LOG=`echo "$CURL_CMD_LOG" | sed 's/devicecert_1.*-w/devicecert_1.pk12<hidden key> -w/' | sed 's/staticXpkiCr.*-w/staticXpkiCrt.pk12<hidden key> -w/'`
     rfcLogging "RFC_TM_Track : CURL_CMD: $CURL_CMD_LOG"
 
     # Execute curl command
@@ -1332,9 +1337,17 @@ sendHttpRequestToServer()
     sleep 2 # $timeout
 
     # Get the http_code
-    http_code=$(awk -F\" '{print $1}' $HTTP_CODE)
-    retSs=$?
-    rfcLogging "RFC_TM_Track : TLSRet = $TLSRet http_code: $http_code"
+    if [ "$DEVICE_TYPE" = "broadband" ]; then
+        http_code=$(awk -F\" '{print $1}' $HTTP_CODE)
+        retSs=$?
+    else
+        http_code=$(awk '{print $1}' $HTTP_CODE)
+        retSs=$?
+        server_ip=$(awk '{print $2}' $HTTP_CODE)
+        port_num=$(awk '{print $3}' $HTTP_CODE)
+        rfcLogging "RFC_TM_Track : Curl Connected to $FQDN ($server_ip) port $port_num"
+    fi
+    rfcLogging "RFC_TM_Track : Curl return code TLSRet = $TLSRet http_code: $http_code"
     up_time=$(uptime)
     rfcLogging "RFC_TM_Track : uptime = $up_time"
     maintenance_error_flag=0;
