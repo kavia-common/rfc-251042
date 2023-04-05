@@ -1263,7 +1263,7 @@ sendHttpRequestToServer()
            rfcLogging "getMtlsCreds failed for sky-uk. Exiting"
            exit
         else
-           rfcLogging "getMtlsCreds returned $CERT"
+           rfcLogging "getMtlsCreds returned success"
         fi
     fi
 
