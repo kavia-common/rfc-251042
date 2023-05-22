@@ -1096,7 +1096,9 @@ rfcVideoGetAccountId()
     fi
     rfcLogging "RFC: rfcAccountID=$rfcAccountId"
 
-    if [ -z "${validPartnerId}" ]; then
+    if [ "x$PRODUCT" == "xFLEX2" ]; then
+        rfcPartnerId="$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.PartnerName 2>&1)"
+    elif [ -z "${validPartnerId}" ]; then
         bkPartnerId=`rfcGet Device.DeviceInfo.X_RDKCENTRAL-COM_Syndication.PartnerId`
         rfcLogging "RFC: bkPartnerId=$bkPartnerId"
 
