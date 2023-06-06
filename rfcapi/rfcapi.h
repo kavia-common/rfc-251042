@@ -31,7 +31,7 @@ extern "C"
 {
 #endif
 #ifndef RDKC
-#include <wdmp-c.h>
+#include <wdmp-c/wdmp-c.h>
 #endif
 
 #define MAX_PARAM_LEN     (2*1024)
