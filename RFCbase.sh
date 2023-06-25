@@ -1140,7 +1140,7 @@ rfcGetAccoutId()
 {
     $RFC_GET Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID  > /tmp/.paramRFC
     bkAccountId=`grep "value:" /tmp/.paramRFC | cut -d':' -f3 | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'`
-    
+
     if [ -f $RFC_RAM_PATH/.timeValue ] ; then
         rfcAccountId="$(getAccountId)"
     else
@@ -1157,7 +1157,7 @@ rfcCheckAccoutId()
 {
     $RFC_GET Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID  > /tmp/.paramRFC
     paramValue=`grep "value:" /tmp/.paramRFC | cut -d':' -f3 | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//'`
-    
+
     if [ "$paramValue" != "$bkAccountId" ]; then
         rfcLogging "Account Id mismatch: old=$bkAccountId, new=$paramValue"
     fi
@@ -1180,11 +1180,12 @@ sendHttpRequestToServer()
     #Create json string
     if [ "$DEVICE_TYPE" = "broadband" ]; then
         rfcGetAccoutId
-	if [ $MODEL_NUM = "WNXL11BWL" ]; then
-		JSONSTR='estbMacAddress='$(getErouterMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$(getPartnerId)'&accountId='$rfcAccountId'&accountMgmt=xpc&serialNum='$(getSerialNum)'&experience='$(getExperience)'&version=2'
-	else
-		JSONSTR='estbMacAddress='$(getErouterMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$(getPartnerId)'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
-	fi
+        if [ $MODEL_NUM = "WNXL11BWL" ]; then
+            erouterMac=`cat /sys/class/net/eth0/address | tr '[a-f]' '[A-F]' `
+            JSONSTR='estbMacAddress='$erouterMac'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$erouterMac'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$(getPartnerId)'&accountId='$rfcAccountId'&accountMgmt=xpc&serialNum='$(getSerialNum)'&experience='$(getExperience)'&version=2'
+        else
+            JSONSTR='estbMacAddress='$(getErouterMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$(getPartnerId)'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
+        fi
     elif [ "$DEVICE_TYPE" = "XHC1" ]; then
         JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&accountHash='$(getAccountHash)'&partnerId='$(getPartnerId)'&accountId='$(getAccountId)'&experience='$(getExperience)'&version=2'
     elif [ "$DEVICE_TYPE" = "mediaclient" ]; then
