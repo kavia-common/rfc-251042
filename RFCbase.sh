@@ -163,19 +163,17 @@ tlsLog ()
 
 #####################################################################
 
-CERT=""
-if [ -f $RDK_PATH/mtlsUtils.sh ]; then
-    . $RDK_PATH/mtlsUtils.sh
-    echo "RFCbase: calling getMtlsCreds" >> $RFC_LOG_FILE
-    CERT=`getMtlsCreds RFCBase.sh`
-fi
-
-if [ "$CERT" != "" ] && [ "$DEVICE_TYPE" = "broadband" ]
-then
-    rfcLogging "MTLS enabled"
-elif [ "$CERT" = "" ] && [ "$DEVICE_TYPE" = "broadband" ]
-then
-    rfcLogging "MTLS not enabled"
+if [ "$DEVICE_TYPE" = "broadband" ] ; then
+   if [ -f $RDK_PATH/exec_curl_mtls.sh ]; then
+      . $RDK_PATH/exec_curl_mtls.sh
+   fi
+else
+   CERT=""
+   if [ -f $RDK_PATH/mtlsUtils.sh ]; then
+       . $RDK_PATH/mtlsUtils.sh
+       echo "RFCbase: calling getMtlsCreds" >> $RFC_LOG_FILE
+       CERT=`getMtlsCreds RFCBase.sh`
+   fi
 fi
 
 eventSender()
@@ -1257,19 +1255,6 @@ sendHttpRequestToServer()
         fi
     fi
 
-     #Partner sky-uk should impose MTLS only connection
-    if [ "$DEVICE_TYPE" = "broadband" ] && [ "$partnerId" = "sky-uk" ]
-    then
-        rfcLogging "Check MTLS only for partner sky-uk"
-        if [ "$CERT" = "" ]
-        then
-           rfcLogging "getMtlsCreds failed for sky-uk. Exiting"
-           exit
-        else
-           rfcLogging "getMtlsCreds returned success"
-        fi
-    fi
-
     if [ "$TryWithCodeBig" = "1" ]; then
         rfcLogging "Attempt to get RFC settings"
 
@@ -1278,52 +1263,47 @@ sendHttpRequestToServer()
         CB_SIGNED_REQUEST=`cat /tmp/.signedRequest`
         rm -f /tmp/.signedRequest
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
-            CURL_CMD="curl -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --cert-status --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
+            CURL_ARGS="-w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --cert-status --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
         else
-            CURL_CMD="curl -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
+            CURL_ARGS="-w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" \"$CB_SIGNED_REQUEST\""
         fi
-        CURL_CMD_LOG=`echo "$CURL_CMD" | sed -ne 's#oauth_consumer_key=.*oauth_signature.*#-- <hidden> --#p'`
-	FQDN=`echo "$CB_SIGNED_REQUEST"|awk -F/ '{print $3}'`
-        rfcLogging "CURL_CMD: $CURL_CMD_LOG"
+        CURL_ARGS_LOG=`echo "$CURL_ARGS" | sed -ne 's#oauth_consumer_key=.*oauth_signature.*#-- <hidden> --#p'`
+        FQDN=`echo "$CB_SIGNED_REQUEST"|awk -F/ '{print $3}'`
     else
         if [ "$mTLS_RPI" == "true" ] ; then
-            CURL_CMD="curl --cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
+            CURL_ARGS="--cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
         else
-            CURL_CMD="curl $CERT -w '${CURL_LOG_OPTION}\n' -D "/tmp/curl_header" "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG"  -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
+            if [ "$DEVICE_TYPE" = "broadband" ]; then
+                CURL_ARGS="-w '${CURL_LOG_OPTION}\n' -D "/tmp/curl_header" "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG"  -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
+            else
+                CURL_ARGS=" $CERT -w '${CURL_LOG_OPTION}\n' -D "/tmp/curl_header" "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG"  -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
+            fi
         fi
 
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
-            CURL_CMD="$CURL_CMD --cert-status"
+            CURL_ARGS="$CURL_ARGS --cert-status"
         fi
 
-        CURL_CMD_LOG=$CURL_CMD
+        CURL_ARGS_LOG=$CURL_ARGS
         FQDN=`echo "$URL"|awk -F/ '{print $3}'`
     fi
 
-    # remove configsethash value from log
-    CURL_CMD_LOG=`echo "$CURL_CMD_LOG" | sed -e 's#configsethash:[^[:space:]]\+#configsethash:#g'`
-    # remove configsettime value from log
-    CURL_CMD_LOG=`echo "$CURL_CMD_LOG" | sed -e 's#configsettime:[^[:space:]]\+#configsettime:#g'`
-    CURL_CMD_LOG=`echo "$CURL_CMD_LOG" | sed 's/devicecert_1.*-w/devicecert_1.pk12<hidden key> -w/' | sed 's/staticXpkiCr.*-w/staticXpkiCrt.pk12<hidden key> -w/'`
-    rfcLogging "RFC_TM_Track : CURL_CMD: $CURL_CMD_LOG"
+    if [ "$DEVICE_TYPE" = "broadband" ]; then
+        rfcLogging "MTLS enabled"
+        TLSRet=` exec_curl_mtls "$CURL_ARGS"`
+    else
+        # remove configsethash value from log
+        CURL_ARGS_LOG=`echo "$CURL_ARGS_LOG" | sed -e 's#configsethash:[^[:space:]]\+#configsethash:#g'`
+        # remove configsettime value from log
+        CURL_ARGS_LOG=`echo "$CURL_ARGS_LOG" | sed -e 's#configsettime:[^[:space:]]\+#configsettime:#g'`
+        CURL_ARGS_LOG=`echo "$CURL_ARGS_LOG" | sed 's/devicecert_1.*-w/devicecert_1.pk12<hidden key> -w/' | sed 's/staticXpkiCr.*-w/staticXpkiCrt.pk12<hidden key> -w/'`
 
-    # Execute curl command
-    result= eval $CURL_CMD > $HTTP_CODE
-    TLSRet=$?
+        CURL_CMD="curl $CURL_ARGS"
+        rfcLogging "RFC_TM_Track : CURL_CMD: curl $CURL_ARGS_LOG"
 
-    noMtlsCheck=0
-    if [ "$DEVICE_TYPE" = "XHC1" ] || [ "$DEVICE_TYPE" = "broadband" ]
-    then
-       noMtlsCheck=1
-    fi
-
-    if [ "$noMtlsCheck" = "0" ]
-    then
-        if [ -f /tmp/.cfgStaticxpki ];then
-            rfcLogging "MTLS enabled"
-        else
-            rfcLogging "MTLS not enabled"
-        fi
+        # Execute curl command
+        result=` eval $CURL_CMD > $HTTP_CODE`
+        TLSRet=$?
     fi
 
     case $TLSRet in
