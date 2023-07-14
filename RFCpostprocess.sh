@@ -44,17 +44,13 @@ if [ "$DEVICE_TYPE" = "broadband" ]; then
 
     #Check for lock file to prevent multiple instances of rfc_refresh.sh
     if [ ! -f /tmp/.rfcLock ] ; then
-       ls /tmp/RFC/.RFC_* | grep -i sshwhitelist > /dev/null
-       sshFileCheck=$?
-       if [ $sshFileCheck -eq 0 ] ; then
-          RFC_SSH_FILE="$(ls /tmp/RFC/.RFC_* | grep -i sshwhitelist)"
-          if [ -s $RFC_SSH_FILE ] ; then
-             echo "RFC File for SSH present. Refreshing Firewall" >> $LOG_PATH/dcmrfc.log
-             #sh $RDK_PATH/rfc_refresh.sh SSH_REFRESH &
-	     sysevent set firewall-restart
-          else
-             echo "RFC File for SSH is not present or empty" >> $LOG_PATH/dcmrfc.log
-          fi
+       RFC_SSH_FILE="/tmp/RFC/.RFC_SSHWhiteList.list"
+       if [ -f $RFC_SSH_FILE ] ; then
+           echo "RFC File for SSH present. Refreshing Firewall" >> $LOG_PATH/dcmrfc.log
+           #sh $RDK_PATH/rfc_refresh.sh SSH_REFRESH &
+	   sysevent set firewall-restart
+        else
+           echo "RFC File for SSH is not present or empty" >> $LOG_PATH/dcmrfc.log
        fi
        dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.Snmpv3DHKickstart.RFCUpdateDone bool true
        echo "[RFC]:: RFCUpdateDone set to true" >> $LOG_PATH/rfcscript.log
