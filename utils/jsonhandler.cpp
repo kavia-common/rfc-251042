@@ -81,7 +81,14 @@ char * readFromFile(char * absolutePath)
 	char *fcontent = NULL;
 	if(NULL != fp)
 	{
+          //CID 56034 FIX - Argument cannot be negative (NEGATIVE_RETURNS)
 		long size = fsize(fp);
+                if( size < 0 ){
+                        printf("%s:%d Warning. failed to obtain the length of the file, size : %ld \n", 
+                                __FUNCTION__, __LINE__, size);
+                        fclose(fp);
+                        return fcontent;
+                }
 		fcontent = new char[size];
 		if(NULL != fcontent)
 		{
@@ -251,10 +258,10 @@ int iterateAndSaveArrayNodes(const char * absolutePath,const char * json_data){
 **/
 
 char * getFilePath(){
-	
-	char * root_path = getenv(ROOT_DIR);
-	char * filename_prefix = getenv(FILE_PREFIX);
-	char * filename_suffix = getenv(FILE_SUFFIX);
+	//CID 69211,69400,74148 FIX - PARSE WARNING
+	const char* root_path = getenv(ROOT_DIR);
+	const char* filename_prefix = getenv(FILE_PREFIX);
+	const char* filename_suffix = getenv(FILE_SUFFIX);
 
 	char * path = NULL;
 	int path_size = 0;
