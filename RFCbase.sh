@@ -1749,10 +1749,26 @@ CallXconf()
 
 # Save cron info
     if [ "$rfcState" != "INIT" ]; then
-        if [ -f /tmp/DCMSettings.conf ]
+        if [ "$DEVICE_TYPE" = "broadband" ] #only for broadband platforms
         then
-            grep 'urn:settings:CheckSchedule:cron' /tmp/DCMSettings.conf > $PERSISTENT_PATH/tmpDCMSettings.conf
-        fi
+            local exitcheck
+            exitcheck=10
+            while [ $exitcheck -gt 0 ]; do
+                if [ -f /tmp/DCMSettings.conf ]
+                then
+                    grep 'urn:settings:CheckSchedule:cron' /tmp/DCMSettings.conf > $PERSISTENT_PATH/tmpDCMSettings.conf
+                    exitcheck=0
+                else
+                    ((exitcheck--))
+                    sleep 10
+                fi	
+            done
+        else
+              if [ -f /tmp/DCMSettings.conf ]
+              then
+                 grep 'urn:settings:CheckSchedule:cron' /tmp/DCMSettings.conf > $PERSISTENT_PATH/tmpDCMSettings.conf
+              fi
+	fi
     fi
 
 # Delete write lock if somehow we did not do it until now
