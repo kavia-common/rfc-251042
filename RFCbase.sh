@@ -163,7 +163,7 @@ tlsLog ()
 
 #####################################################################
 
-if [ "$DEVICE_TYPE" = "broadband" ] ; then
+if [ "$DEVICE_TYPE" = "broadband" ] || [ "$DEVICE_TYPE" = "mediaclient" ]; then
    if [ -f $RDK_PATH/exec_curl_mtls.sh ]; then
       . $RDK_PATH/exec_curl_mtls.sh
    fi
@@ -1283,12 +1283,10 @@ sendHttpRequestToServer()
     else
         if [ "$mTLS_RPI" == "true" ] ; then
             CURL_ARGS="--cert-type pem --cert /etc/ssl/certs/refplat-xconf-cpe-clnt.xcal.tv.cert.pem --key /tmp/xconf-file.tmp -w '${CURL_LOG_OPTION}\n'  -D "/tmp/curl_header"  "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG" -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
-        else
-            if [ "$DEVICE_TYPE" = "broadband" ]; then
+	elif [ "$DEVICE_TYPE" = "broadband" ] || [ "$DEVICE_TYPE" = "mediaclient" ]; then
                 CURL_ARGS="-w '${CURL_LOG_OPTION}\n' -D "/tmp/curl_header" "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG"  -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
-            else
+        else
                 CURL_ARGS=" $CERT -w '${CURL_LOG_OPTION}\n' -D "/tmp/curl_header" "$IF_FLAG" --connect-timeout $timeout -m $timeout "$TLSFLAG"  -H "configsethash:$valueHash" -H "configsettime:$valueTime" -o  \"$FILENAME\" '$URL$JSONSTR'"
-            fi
         fi
 
         if [ -f $EnableOCSPStapling ] || [ -f $EnableOCSP ]; then
@@ -1302,6 +1300,9 @@ sendHttpRequestToServer()
     if [ "$DEVICE_TYPE" = "broadband" ]; then
         rfcLogging "MTLS enabled"
         TLSRet=` exec_curl_mtls "$CURL_ARGS"`
+    elif [ "$DEVICE_TYPE" = "mediaclient" ]; then
+        rfcLogging "MTLS enabled"
+	TLSRet=` exec_curl_mtls "$CURL_ARGS" "rfcLogging"`
     else
         # remove configsethash value from log
         CURL_ARGS_LOG=`echo "$CURL_ARGS_LOG" | sed -e 's#configsethash:[^[:space:]]\+#configsethash:#g'`
