@@ -899,37 +899,31 @@ processJsonResponseV()
                                 if [ $setConfigValue -ne 0 ]; then
                                     if [ "$DEVICE_TYPE" != "XHC1" ]; then
                                             #RFC SET
-                                            if [ "$paramName" != "$RDK_ACCOUNT_ID" ]; then
-
-                                                if [ "$paramValue" != "$configValue" ]; then
-                                                    rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
-                                                    if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
-                                                    then
-                                                       RebootRequired=1
-                                                    fi
-                                                else
-                                                    rfcLogging "RFC:  reapplied for $paramName the same value old=$paramValue, new=$configValue"
-                                                fi
-                                            else
+                                            if [ "$paramName" = "$RDK_ACCOUNT_ID" ]; then
                                                 # special handling for RDK_ACCOUNT_ID
                                                 if [ "$configValue" = "Unknown" ] || [ "$configValue" = "unknown" ]; then
                                                     rfcLogging "RFC: AccountId ($configValue) is replaced with Authservice ($paramValue)"
                                                     configValue=$paramValue
-                                                else
-                                                    rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
-
-                                                    if [ "$paramValue" != "$configValue" ]; then
-                                                        if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
-                                                        then
-                                                           RebootRequired=1
-                                                        fi
-                                                    fi
                                                 fi
                                             fi
                                             if [ "$configValue" != "" ]; then
                                                 value8="$RFC_SET -v $configValue  $paramName "
                                                 rfcLogging "$value8"
                                                 $RFC_SET -v $configValue  $paramName >> $RFC_LOG_FILE
+                                                setRetCode=$?
+                                                if [ $setRetCode -eq 0 ]; then
+                                                    if [ "$paramValue" != "$configValue" ]; then
+                                                        rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
+                                                        if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
+                                                        then
+                                                            RebootRequired=1
+                                                        fi
+                                                    else
+                                                        rfcLogging "RFC:  reapplied for $paramName the same value old=$paramValue, new=$configValue"
+                                                    fi
+                                                else
+                                                    rfcLogging "RFC: !!! SET failed for $paramName with status=$setRetCode."
+                                                fi
                                             else
                                                 rfcLogging "RFC: !!! EMPTY value for $paramName is rejected."
                                             fi
