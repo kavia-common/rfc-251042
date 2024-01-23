@@ -1166,13 +1166,13 @@ rfcCheckAccoutId()
 
 
 ##########################################
-####     Get target proposition     ####
+####           Get os class           ####
 ##########################################
-getTargetProposition()
+getOsClass()
 {
     if [ "$WHOAMI_SUPPORT" == "true" ]; then
-        target=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.TargetProposition 2>&1)
-        echo $target
+        osClass=$(tr181 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.OsClass 2>&1)
+        echo $osClass
     fi
 }
 
@@ -1202,7 +1202,7 @@ sendHttpRequestToServer()
         JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&accountHash='$(getAccountHash)'&partnerId='$(getPartnerId)'&accountId='$(getAccountId)'&experience='$(getExperience)'&version=2'
     elif [ "$DEVICE_TYPE" = "mediaclient" ]; then
         rfcVideoGetAccountId
-        JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$rfcPartnerId'&targetProposition='$(getTargetProposition)'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
+        JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$rfcPartnerId'&osClass='$(getOsClass)'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
     else
         rfcVideoGetAccountId
         JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&ecmMacAddress='$(getECMMacAddress)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$rfcPartnerId'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
