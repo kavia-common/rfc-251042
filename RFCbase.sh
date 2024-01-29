@@ -914,6 +914,10 @@ processJsonResponseV()
                                                 if [ $setRetCode -eq 0 ]; then
                                                     if [ "$paramValue" != "$configValue" ]; then
                                                         rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
+                                                        if [ "$paramName" = "$RDK_ACCOUNT_ID" ]
+                                                        then
+                                                            t2CountNotify "SYST_INFO_ACCID_set"
+                                                        fi
                                                         if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
                                                         then
                                                             RebootRequired=1
@@ -930,6 +934,10 @@ processJsonResponseV()
                                     else
                                         $RFC_SET $paramName string $configValue >> $RFC_LOG_FILE
                                         rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
+                                        if [ "$paramName" = "$RDK_ACCOUNT_ID" ]
+                                        then
+                                            t2CountNotify "SYST_INFO_ACCID_set"
+                                        fi
                                     fi
                                 else
                                     rfcLogging "RFC: For param $paramName new and old values are same value $configValue"
@@ -1817,7 +1825,10 @@ parseConfigValue()
                 paramSet=`$RFC_SET $paramName $paramType "$configValue" | grep succeed| tr -s ' ' `
                 if [ -n "$paramSet" ]; then
                     rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
-
+                    if [ "$paramName" = "$RDK_ACCOUNT_ID" ]
+                    then
+                        t2CountNotify "SYST_INFO_ACCID_set"
+                    fi
                     if [ "$paramName" = "Device.DeviceInfo.X_RDKCENTRAL-COM_Syndication.PartnerId" ]; then
                         if [ "$paramValue" = "unknown"] || [ "$paramValue" = "Unknown"]; then
                             RebootValue=1
