@@ -863,6 +863,7 @@ processJsonResponseV()
                                 fi
 
                                 enable_Check=`echo "$paramName" | grep -ci '.X_RDKCENTRAL-COM_RFC.'`
+                                is_Bootstrap=0
                                 if [ -f $BS_STORE_FILENAME ]; then
                                     is_Bootstrap=`grep -ci "$paramName" $BS_STORE_FILENAME`
                                 fi
