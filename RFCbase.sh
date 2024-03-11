@@ -1302,7 +1302,7 @@ sendHttpRequestToServer()
 
     if [ "$DEVICE_TYPE" = "broadband" ]; then
         rfcLogging "MTLS enabled"
-        TLSRet=` exec_curl_mtls "$CURL_ARGS"`
+        TLSRet=` exec_curl_mtls "$CURL_ARGS" "RFC" "$FQDN"`
     elif [ "$DEVICE_TYPE" = "mediaclient" ]; then
         rfcLogging "MTLS enabled"
 	TLSRet=` exec_curl_mtls "$CURL_ARGS" "rfcLogging"`
@@ -1324,9 +1324,11 @@ sendHttpRequestToServer()
     case $TLSRet in
         35|51|53|54|58|59|60|64|66|77|80|82|83|90|91)
             rfcLogging "RFC: HTTPS $TLSFLAG failed to connect to RFC server with curl error code $TLSRet"
-            tlsLog "CERTERR, RFC, $TLSRet, $FQDN"
-            if [ -f /lib/rdk/t2Shared_api.sh ]; then
-               t2ValNotify "certerr_split" "RFC, $TLSRet, $FQDN"
+            if [ "$DEVICE_TYPE" != "broadband" ]; then
+                tlsLog "CERTERR, RFC, $TLSRet, $FQDN"
+                if [ -f /lib/rdk/t2Shared_api.sh ]; then
+                   t2ValNotify "certerr_split" "RFC, $TLSRet, $FQDN"
+                fi
             fi
             ;;
     esac
