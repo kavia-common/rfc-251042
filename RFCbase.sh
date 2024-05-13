@@ -1921,7 +1921,7 @@ fi
 ##############################################################################
 
 #Wait for completion if both Webconfig RFC and dcmrfc runs at same time
-if [ "$DEVICE_TYPE" = "broadband" ] && [ "`sysevent get rfc_blob_processing`" != "Completed" ] && [ -f /tmp/rfc_agent_initialized ] ;then
+if [ "$DEVICE_TYPE" = "broadband" ] && [ -n "$(sysevent get rfc_blob_processing)" ] && [ "`sysevent get rfc_blob_processing`" != "Completed" ] && [ -f /tmp/rfc_agent_initialized ] ;then
     loop=1
     retry=1
     while [ "$loop" = "1" ]
@@ -1943,7 +1943,7 @@ if [ "$DEVICE_TYPE" = "broadband" ] && [ "`sysevent get rfc_blob_processing`" !=
         fi
     done
 else
-    rfcLogging "rfc-agent process not running. Not waiting rfc_blob_processing"
+    rfcLogging "rfc-agent process not running or rfc_blob_processing is empty. Not waiting rfc_blob_processing"
 fi
 
 # Check if RFC script is already locked. If yes, RFC processing is in progress, just exit from the shell
