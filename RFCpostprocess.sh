@@ -37,7 +37,7 @@ if [ -z $RDK_PATH ]; then
     RDK_PATH="/lib/rdk"
 fi
 
-echo "[RFC]:: POSTPROCESSING IS RUN NOW !!!" >> $LOG_PATH/rfcscript.log
+echo "`/bin/timestamp` [RFC]:: POSTPROCESSING IS RUN NOW !!!" >> $LOG_PATH/rfcscript.log
 
 if [ "$DEVICE_TYPE" = "broadband" ]; then
 # PROCESSING BROADBAND SPECIFIC CALLS
@@ -46,16 +46,16 @@ if [ "$DEVICE_TYPE" = "broadband" ]; then
     if [ ! -f /tmp/.rfcLock ] ; then
        RFC_SSH_FILE="/tmp/RFC/.RFC_SSHWhiteList.list"
        if [ -f $RFC_SSH_FILE ] ; then
-           echo "RFC File for SSH present. Refreshing Firewall" >> $LOG_PATH/dcmrfc.log
+           echo "`/bin/timestamp` RFC File for SSH present. Refreshing Firewall" >> $LOG_PATH/dcmrfc.log
            #sh $RDK_PATH/rfc_refresh.sh SSH_REFRESH &
 	   sysevent set firewall-restart
         else
-           echo "RFC File for SSH is not present or empty" >> $LOG_PATH/dcmrfc.log
+           echo "`/bin/timestamp` RFC File for SSH is not present or empty" >> $LOG_PATH/dcmrfc.log
        fi
        dmcli eRT setv Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.Snmpv3DHKickstart.RFCUpdateDone bool true
-       echo "[RFC]:: RFCUpdateDone set to true" >> $LOG_PATH/rfcscript.log
+       echo "`/bin/timestamp` [RFC]:: RFCUpdateDone set to true" >> $LOG_PATH/rfcscript.log
     else
-       echo "/tmp/.rfcLock file present" >> $LOG_PATH/dcmrfc.log
+       echo "`/bin/timestamp` /tmp/.rfcLock file present" >> $LOG_PATH/dcmrfc.log
     fi
 else
 # PROCESSING VIDEO SPECIFIC CALLS
@@ -72,4 +72,4 @@ if [ -f $RDK_PATH/tch_sshwhitlist.sh ]; then
     sh $RDK_PATH/tch_sshwhitlist.sh &
 fi
 
-echo "[RFC]:: POSTPROCESSING IS COMPLETE !!!" >> $LOG_PATH/rfcscript.log
+echo "`/bin/timestamp` [RFC]:: POSTPROCESSING IS COMPLETE !!!" >> $LOG_PATH/rfcscript.log

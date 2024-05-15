@@ -92,20 +92,20 @@ if [ "$DEVICE_TYPE" != "broadband" ]; then
 	
 	## check if RFC transition has to take place from old to new secure location	
         if [ -z "$oldTime" ] || [ -z "$newTime" ]; then
-                echo "RFC: Old time or New time is empty. The value of oldTime = $oldTime and newTime = $newTime." >> $RFC_LOG_FILE
+                echo "`/bin/timestamp` RFC: Old time or New time is empty. The value of oldTime = $oldTime and newTime = $newTime." >> $RFC_LOG_FILE
         else
 	        if [ $oldTime -gt $newTime ] || [ -f $RFC_INIT_LOCK ]; then
-		    echo "RFC: Transition - Old time $oldTime is greater then new time $newTime." >> $RFC_LOG_FILE
+		    echo "`/bin/timestamp` RFC: Transition - Old time $oldTime is greater then new time $newTime." >> $RFC_LOG_FILE
 		    rfcMoveToNewLoc
          	else
-		    echo "RFC: No Transition - Old time $oldTime is SMALLER then new time $newTime." >> $RFC_LOG_FILE
+		    echo "`/bin/timestamp` RFC: No Transition - Old time $oldTime is SMALLER then new time $newTime." >> $RFC_LOG_FILE
 	        fi
         fi
 
 	if [ ! -f /tmp/rfcdefaults.ini ]; then
 		for f in /etc/rfcdefaults/*.ini; do (cat "${f}"; echo) >> /tmp/rfcdefaults.ini; done
 	else
-		echo "rfcInit: rfcdefaults.ini exist" >> $RFC_LOG_FILE
+		echo "`/bin/timestamp` rfcInit: rfcdefaults.ini exist" >> $RFC_LOG_FILE
 	fi
 fi
 

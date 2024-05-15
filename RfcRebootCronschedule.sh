@@ -87,7 +87,7 @@ ScheduleCron()
         echo -e "$cron /bin/sh /lib/rdk/RFC_Reboot.sh" >> $CRONFILE_BK
         crontab $CRONFILE_BK -c $CRONTAB_DIR
     else
-        echo "[RfcRebootCronschedule.sh] RFC Reboot cron job already scheduled" >> $RFC_LOG_FILE
+        echo "`/bin/timestamp` [RfcRebootCronschedule.sh] RFC Reboot cron job already scheduled" >> $RFC_LOG_FILE
     fi
     rm -rf $CRONFILE_BK
 }
@@ -96,5 +96,5 @@ ScheduleCron()
 calcRebootExecTime
 if [ -f $CRONTAB_FILE ] && [ -n "$cron" ]; then
     ScheduleCron
-    echo "[RfcRebootCronschedule.sh] RFC Reboot cron job scheduled" >> $RFC_LOG_FILE
+    echo "`/bin/timestamp` [RfcRebootCronschedule.sh] RFC Reboot cron job scheduled" >> $RFC_LOG_FILE
 fi

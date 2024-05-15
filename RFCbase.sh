@@ -149,11 +149,7 @@ fi
 #####################################################################
 rfcLogging ()
 {
-    if [ "$DEVICE_TYPE" = "broadband" ]; then
-        echo_t "[RFC]:: $1" >> $RFC_LOG_FILE
-    else
-        echo "`/bin/timestamp` [RFC]:: $1" >> $RFC_LOG_FILE
-    fi
+    echo "`/bin/timestamp` [RFC]:: $1" >> $RFC_LOG_FILE
 }
 
 tlsLog ()
@@ -171,7 +167,7 @@ else
    CERT=""
    if [ -f $RDK_PATH/mtlsUtils.sh ]; then
        . $RDK_PATH/mtlsUtils.sh
-       echo "RFCbase: calling getMtlsCreds" >> $RFC_LOG_FILE
+       echo "`/bin/timestamp` RFCbase: calling getMtlsCreds" >> $RFC_LOG_FILE
        CERT=`getMtlsCreds RFCBase.sh`
    fi
 fi
@@ -712,13 +708,13 @@ processJsonResponseV()
                         # disappear from the config data, as mac is mostly removed
                         # to disable a feature rather than having different value
                         if [ "$DEVICE_TYPE" != "XHC1" ]; then
-                            echo "RFC: resetting all rfc values in backing store"  >> $RFC_LOG_FILE
+                            echo "`/bin/timestamp` RFC: resetting all rfc values in backing store"  >> $RFC_LOG_FILE
                             touch $TR181_STORE_FILENAME
-                            $RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ClearDB >> $RFC_LOG_FILE
-                            $RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.Control.ClearDB >> $RFC_LOG_FILE
-                            $RFC_SET -v "$(date +%s )" Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ConfigChangeTime >> $RFC_LOG_FILE
+                            echo "`/bin/timestamp` `$RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ClearDB`" >> $RFC_LOG_FILE
+                            echo "`/bin/timestamp` `$RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.Control.ClearDB`" >> $RFC_LOG_FILE
+                            echo "`/bin/timestamp` `$RFC_SET -v "$(date +%s )" Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ConfigChangeTime`" >> $RFC_LOG_FILE
                         else
-                            echo "RFC: clearing tr181 store"  >> $RFC_LOG_FILE
+                            echo "`/bin/timestamp` RFC: clearing tr181 store"  >> $RFC_LOG_FILE
                             rm -rf $TR181_STORE_FILENAME
                         fi
 
@@ -884,7 +880,7 @@ processJsonResponseV()
                                             if [ "$configValue" != "" ]; then
                                                 value8="$RFC_SET -v $configValue  $paramName "
                                                 rfcLogging "$value8"
-                                                $RFC_SET -v $configValue  $paramName >> $RFC_LOG_FILE
+                                                echo "`/bin/timestamp` `$RFC_SET -v $configValue  $paramName`" >> $RFC_LOG_FILE
                                                 setRetCode=$?
                                                 if [ $setRetCode -eq 0 ]; then
                                                     if [ "$paramValue" != "$configValue" ]; then
@@ -907,7 +903,7 @@ processJsonResponseV()
                                                 rfcLogging "RFC: !!! EMPTY value for $paramName is rejected."
                                             fi
                                     else
-                                        $RFC_SET $paramName string $configValue >> $RFC_LOG_FILE
+                                        echo "`/bin/timestamp` `$RFC_SET $paramName string $configValue`" >> $RFC_LOG_FILE
                                         rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
                                         if [ "$paramName" = "$RDK_ACCOUNT_ID" ]
                                         then
@@ -946,11 +942,11 @@ processJsonResponseV()
 
         if [ "$DEVICE_TYPE" != "XHC1" ]; then
             # Close tr-181 parameter update
-            echo "RFC: Flush out tr181store.ini file"  >> $RFC_LOG_FILE
-            $RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ClearDBEnd >> $RFC_LOG_FILE
-            $RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.Control.ClearDBEnd >> $RFC_LOG_FILE
+            echo "`/bin/timestamp` RFC: Flush out tr181store.ini file"  >> $RFC_LOG_FILE
+            echo "`/bin/timestamp` `$RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ClearDBEnd`" >> $RFC_LOG_FILE
+            echo "`/bin/timestamp` `$RFC_SET -v true Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.Control.ClearDBEnd`" >> $RFC_LOG_FILE
             # Reload video variables from modified initialization files.
-            $RFC_SET -v true "RFC_CONTROL_RELOADCACHE" >> $RFC_LOG_FILE
+            echo "`/bin/timestamp` `$RFC_SET -v true RFC_CONTROL_RELOADCACHE`" >> $RFC_LOG_FILE
         fi
 
         rfcVideoCheckAccoutId
@@ -989,8 +985,8 @@ rfcSetHTValue ()
         echo "$1" > $RFC_RAM_PATH/.hashValue
         echo "$2" > $RFC_RAM_PATH/.timeValue
     else
-        $RFC_SET -v "$1" Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ConfigSetHash >> $RFC_LOG_FILE
-        $RFC_SET -v "$2" Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ConfigSetTime >> $RFC_LOG_FILE
+        echo "`/bin/timestamp` `$RFC_SET -v $1 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ConfigSetHash`" >> $RFC_LOG_FILE
+        echo "`/bin/timestamp` `$RFC_SET -v $2 Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.ConfigSetTime`" >> $RFC_LOG_FILE
     fi
 }
 
@@ -1042,9 +1038,9 @@ rfcStashRetrieveParams ()
 
         paramSet=`$RFC_SET Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID string $stashAccountId | grep succeed| tr -s ' ' `
     elif [ "$DEVICE_TYPE" = "XHC1" ]; then
-        $RFC_SET Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID string $stashAccountId >> $RFC_LOG_FILE
+        echo "`/bin/timestamp` `$RFC_SET Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID string $stashAccountId`" >> $RFC_LOG_FILE
     else
-        $RFC_SET -v "$stashAccountId" Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID  >> $RFC_LOG_FILE
+        echo "`/bin/timestamp` `$RFC_SET -v $stashAccountId Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID`"  >> $RFC_LOG_FILE
     fi
 
     rfcLogging "RFC: Restored AccountID=$stashAccountId"
@@ -1403,7 +1399,7 @@ sendHttpRequestToServer()
         # Now store configuration so that it could be used by other processes
         XconfEndpoint="$rfcSelectOpt"
         if [ "$DEVICE_TYPE" != "XHC1" ]; then
-            rfcLogging "STORRING XCONF URL AND SLOT NAME"
+            rfcLogging "STORING XCONF URL AND SLOT NAME"
             rfcSet ${XCONF_SELECTOR_TR181_NAME} string "$rfcSelectOpt" >> $RFC_LOG_FILE
             rfcSet ${XCONF_URL_TR181_NAME} string "$rfcSelectUrl" >> $RFC_LOG_FILE
         fi
@@ -1888,7 +1884,7 @@ processJsonResponseB()
 if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]; then
 interrupt_rfc_onabort()
 {
-    echo "RFC is interrupted due to the maintenance abort" >> $RFC_LOG_FILE
+    echo "`/bin/timestamp` RFC is interrupted due to the maintenance abort" >> $RFC_LOG_FILE
 
     rm -rf  $RFC_SERVICE_LOCK
 
@@ -2185,7 +2181,7 @@ then
 
         if [ "$DEVICE_TYPE" != "XHC1" ]; then
             if [ ! -f /lib/rdk/cronjobs_update.sh ]; then
-                echo "$cron /bin/sh $RDK_PATH/RFCbase.sh >> $RFC_LOG_FILE 2>&1" >> $current_cron_file
+                echo "`/bin/timestamp`" "$cron /bin/sh $RDK_PATH/RFCbase.sh >> $RFC_LOG_FILE 2>&1" >> $current_cron_file
             else
                sh /lib/rdk/cronjobs_update.sh "update" "RFCbase.sh" "$cron /bin/sh $RDK_PATH/RFCbase.sh >> $RFC_LOG_FILE 2>&1"
             fi
@@ -2209,12 +2205,12 @@ then
 
     # Log cron configuration
     if [ "$DEVICE_TYPE" != "broadband" ]; then
-        echo "/var/spool/cron/root:" >> $RFC_LOG_FILE
+        echo "`/bin/timestamp` /var/spool/cron/root:" >> $RFC_LOG_FILE
     else
-        echo "/var/spool/cron/crontabs/root:" >> $RFC_LOG_FILE
+        echo "`/bin/timestamp` /var/spool/cron/crontabs/root:" >> $RFC_LOG_FILE
     fi
         if [ ! -f /lib/rdk/cronjobs_update.sh ]; then
-            cat $current_cron_file >> $RFC_LOG_FILE
+            echo "`/bin/timestamp` `cat $current_cron_file`" >> $RFC_LOG_FILE
         fi
 
 else
