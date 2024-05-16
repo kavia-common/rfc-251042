@@ -232,7 +232,7 @@ fi
 # HTTP_HEADERS='Content-Type: application/json'
 
 ## RETRY DELAY in secs
-RETRY_DELAY=60
+RETRY_DELAY=10
 CB_RETRY_DELAY=10
 ## RETRY COUNT
 RETRY_COUNT=3
@@ -515,38 +515,104 @@ featureReport()
 }
 
 ###########################################################################
-## Redirect to new Xconf if configured from production Xconf             ##
+## Get Valid Account Id from the response                                ##
 ###########################################################################
-getXconfSelect()
+getValidDataForRetry()
 {
-    rfcLogging "getXconfSelect rfcState: $rfcState"
     if [ -f "$FILENAME" ]; then
         c1=0    #flag to control feature enable definition
+        newXonfSelectorSet=0
 
         while read line
         do
         #
 
-            value2=`echo "$line" | awk '{print $2}'`
-            paramName=`echo "$line" | awk '{print $3}'`
-            value6=`echo "$line" | awk '{print $6}'`
+            echo "$line" | read -r _ value2 _
+            echo "$line" | read -r _ _ paramName _
+            echo "$line" | read -r _ _ _ _ _ value6 _
 
 
             # Extract tr181 data
-            enable_Check=`echo "$value2" | grep -ci 'tr181.'`
-            if [ $enable_Check -ne 0 ]; then
-                configValue=`echo "$line" | awk '{print $7}'`
+            if [[ "$value2" == *"tr181."* ]]; then
+                echo "$line" | read -r _ _ _ _ _ _ configValue _
+                
+                if [ "$newFirmwareFirstRequest" ==  "true" ]; then
+                    
+                    if [[ "$paramName" == *"Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID"* ]]; then
+                        if [[ "$configValue" =~ [^a-zA-Z0-9] ]]; then
+                           rfcLogging "Invalid characters in newly received accountId: $configValue"
+                        else
+                           validAccountId=$configValue
+                           rfcLogging "NEW valid Account ID: $validAccountId"
+                           if [ "x$WHOAMI_SUPPORT" == "xtrue" ]; then
+                              rfcLogging "Do not retry when WAI is in use"
+                           else
+                              if [ $validAccountId != "unknown" ] && [ $validAccountId != "Unknown" ]; then
+                                 rfcState="REDO_WITH_VALID_DATA"
+                              fi
+                           fi
+                        fi
+                    fi
 
-                enable_Check=`echo "$paramName" | grep -ci 'Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.XconfUrl'`
-                if [ $enable_Check -ne 0 ]; then
-                    rfcSelectUrl=$configValue
-                    URL="$rfcSelectUrl"
-                    rfcLogging "NEW Xconf URL configured: $configValue"
+                    if [[ "$paramName" == *"Device.DeviceInfo.X_RDKCENTRAL-COM_Syndication.PartnerId"* ]]; then
+                        if [[ "$configValue" =~ [^a-zA-Z0-9-] ]]; then
+                           rfcLogging "Invalid characters in newly received partnerId: $configValue"
+                        else
+                            validPartnerId=$configValue
+                            rfcLogging "NEW valid Partner ID: $validPartnerId"
+                            if [ $validPartnerId != "unknown" ] && [ $validPartnerId != "Unknown" ] && [ $rfcPartnerId != $validPartnerId ]; then
+                                rfcState="REDO_WITH_VALID_DATA"
+                            fi
+                        fi
+                    fi
                 fi
+                    
+                if [ "$rfcState" == "INIT" ]; then
+                    if [[ "$paramName" == *"Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.XconfUrl"* ]]; then
+                        rfcSelectUrl=$configValue
+                        URL="$rfcSelectUrl"
+                        rfcLogging "NEW Xconf URL configured: $configValue"
+                    fi
 
-                enable_Check=`echo "$paramName" | grep -ci 'Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.XconfSelector'`
-                if [ $enable_Check -ne 0 ]; then
-                    rfcSelectOpt=$configValue
+                    if [[ "$paramName" == *"Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.XconfSelector"* ]]; then
+                        rfcSelectOpt=$configValue
+                        newXonfSelectorSet=1
+                    fi
+                fi
+            fi
+
+        done < $FILENAME
+
+        # If XConf does not send a valid account ID, and device has a valid account ID, re-sync using device account ID.
+        if [ "$newFirmwareFirstRequest" ==  "true" ] && [ "$WHOAMI_SUPPORT" != "true" ]; then
+            if [ -z "${validAccountId}" ] || [ $validAccountId = "unknown" ] || [ $validAccountId = "Unknown" ]; then
+                rfcLogging "Account Id from XConf: $validAccountId, is not valid. Re-sync with prior account ID."
+                if [ -z "${bkAccountId}" ] || [ $bkAccountId = "unknown" ] || [ $bkAccountId = "Unknown" ]; then
+                    rfcLogging "Prior Account Id from device=$bkAccountId, is not valid."
+                else
+                    validAccountId=$bkAccountId
+                    rfcState="REDO_WITH_VALID_DATA"
+                fi
+            fi
+
+            # If XConf does not send a valid partner ID, and device has a valid partner ID, re-sync using device partner ID.
+            if [ -z "${validPartnerId}" ] || [ $validPartnerId = "unknown" ] || [ $validPartnerId = "Unknown" ]; then
+                rfcLogging "Partner Id from XConf: $validPartnerId, is not valid. Re-sync with prior partner ID."
+                if [ -z "${bkPartnerId}" ] || [ $bkPartnerId = "unknown" ] || [ $bkPartnerId = "Unknown" ]; then
+                    rfcLogging "Prior Partner Id from device=$bkPartnerId, is not valid."
+                else
+                    validPartnerId=$bkPartnerId
+                    rfcState="REDO_WITH_VALID_DATA"
+                fi
+            fi
+        fi
+        
+        ## Redirect to new Xconf if configured from production Xconf ##
+        if [ "$rfcState" == "INIT" ]; then
+            if [ "$rfcSelectOpt" == "local" ]; then
+                rfcState="CONTINUE"
+            else
+                if [ $newXonfSelectorSet -eq 1 ]; then
                     rfcLogging "NEW Selector name configured $rfcSelectOpt"
 
                     if [ "$rfcSelectOpt" == "ci" ]; then
@@ -562,101 +628,21 @@ getXconfSelect()
 
                     rfcLogging "RFC Configured for Slot $rfcSelectorSlot, URL $rfcSelectUrl, State $rfcState "
                 fi
+                    
+                if [ "$rfcState" == "INIT" ]; then
+                    # Override not configured through Production Xconf, check if there is local override
 
-            fi
+                    rfcLogging "NO NEW XCONF in RFC, finish production Xconf response..."
 
-        done < $FILENAME
+                    # Just continue with production XCONF
+                    rfcState="CONTINUE"
 
-    else
-        rfcLogging "$FILENAME not found."
-    fi
-
-    if [ "$rfcState" == "INIT" ]; then
-        # Override not configured through Production Xconf, check if there is local override
-
-        rfcLogging "NO NEW XCONF in RFC, finish production Xconf response..."
-
-        # Just continue with production XCONF
-        rfcState="CONTINUE"
-
-        rfcSelectorSlot="$RFC_SLOT"
-        URL="$RFC_CONFIG_SERVER_URL"
-        rfcSelectUrl="$URL"
-    fi
-}
-
-###########################################################################
-## Get Valid Account Id from the response                                ##
-###########################################################################
-getValidAccountId()
-{
-    if [ -f "$FILENAME" ]; then
-        c1=0    #flag to control feature enable definition
-
-        while read line
-        do
-        #
-
-            value2=`echo "$line" | awk '{print $2}'`
-            paramName=`echo "$line" | awk '{print $3}'`
-            value6=`echo "$line" | awk '{print $6}'`
-
-
-            # Extract tr181 data
-            enable_Check=`echo "$value2" | grep -ci 'tr181.'`
-            if [ $enable_Check -ne 0 ]; then
-                configValue=`echo "$line" | awk '{print $7}'`
-                enable_Check=`echo "$paramName" | grep -ci 'Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID'`
-                if [ $enable_Check -ne 0 ]; then
-                    if [[ "$configValue" =~ [^a-zA-Z0-9] ]]; then
-                       rfcLogging "Invalid characters in newly received accountId: $configValue"
-                    else
-                       validAccountId=$configValue
-                       rfcLogging "NEW valid Account ID: $validAccountId"
-                       if [ $validAccountId != "unknown" ] && [ $validAccountId != "Unknown" ]; then
-                            rfcState="REDO_WITH_VALID_DATA"
-                       fi
-                    fi
-                fi
-
-                enable_Check=`echo "$paramName" | grep -ci 'Device.DeviceInfo.X_RDKCENTRAL-COM_Syndication.PartnerId'`
-                if [ $enable_Check -ne 0 ]; then
-                    if [[ "$configValue" =~ [^a-zA-Z0-9] ]]; then
-                       rfcLogging "Invalid characters in newly received partnerId: $configValue"
-                    else
-                        validPartnerId=$configValue
-                        rfcLogging "NEW valid Partner ID: $validPartnerId"
-                        if [ $validPartnerId != "unknown" ] && [ $validPartnerId != "Unknown" ]; then
-                            rfcState="REDO_WITH_VALID_DATA"
-                        fi
-                    fi
+                    rfcSelectorSlot="$RFC_SLOT"
+                    URL="$RFC_CONFIG_SERVER_URL"
+                    rfcSelectUrl="$URL"
                 fi
             fi
-
-        done < $FILENAME
-
-        # If XConf does not send a valid account ID, and device has a valid account ID, re-sync using device account ID.
-        if [ -z "${validAccountId}" ] || [ $validAccountId = "unknown" ] || [ $validAccountId = "Unknown" ]; then
-            rfcLogging "Account Id from XConf: $validAccountId, is not valid. Re-sync with prior account ID."
-            if [ -z "${bkAccountId}" ] || [ $bkAccountId = "unknown" ] || [ $bkAccountId = "Unknown" ]; then
-                rfcLogging "Prior Account Id from device=$bkAccountId, is not valid."
-            else
-                validAccountId=$bkAccountId
-                rfcState="REDO_WITH_VALID_DATA"
-            fi
         fi
-
-        # If XConf does not send a valid partner ID, and device has a valid partner ID, re-sync using device partner ID.
-        if [ -z "${validPartnerId}" ] || [ $validPartnerId = "unknown" ] || [ $validPartnerId = "Unknown" ]; then
-            rfcLogging "Partner Id from XConf: $validPartnerId, is not valid. Re-sync with prior partner ID."
-            if [ -z "${bkPartnerId}" ] || [ $bkPartnerId = "unknown" ] || [ $bkPartnerId = "Unknown" ]; then
-                rfcLogging "Prior Partner Id from device=$bkPartnerId, is not valid."
-            else
-                validPartnerId=$bkPartnerId
-                rfcState="REDO_WITH_VALID_DATA"
-            fi
-        fi
-
     else
         rfcLogging "$FILENAME not found."
     fi
@@ -677,22 +663,10 @@ preProcessJsonResponse()
 
             preProcessFile
 
-            if [ "$newFirmwareFirstRequest" ==  "true" ]; then
-                # changes the rfcState to REDO_WITH_VALID_DATA
-                rfcLogging "calling getValidAccountId"
-                getValidAccountId
-                newFirmwareFirstRequest="false"
-            fi
-
-            if [ "$rfcState" == "INIT" ]; then
-                if [ "$rfcSelectOpt" == "local" ]; then
-                    rfcState="CONTINUE"
-                else
-                    #determine next Xconf target
-                    rfcLogging "calling getXconfSelect"
-                    getXconfSelect
-                fi
-            fi
+            # changes the rfcState to REDO_WITH_VALID_DATA
+            rfcLogging "calling getValidDataForRetry"
+            getValidDataForRetry
+            newFirmwareFirstRequest="false"
 
             # Restore original response
             cp $OUTFILE $FILENAME
