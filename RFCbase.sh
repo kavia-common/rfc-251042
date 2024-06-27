@@ -1980,8 +1980,8 @@ fi
 
 if [ "$DEVICE_TYPE" != "broadband" ]; then
     if [ "$DEVICE_TYPE" = "XHC1" ]; then
-        rfcLogging "Waiting one minute before attempting to query xconf"
-        sleep  60
+        rfcLogging "Waiting two minutes before attempting to query xconf"
+        sleep  120
     else
         route_counter=0
         while [ ! -f /tmp/route_available ]
