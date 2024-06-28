@@ -1270,7 +1270,8 @@ sendHttpRequestToServer()
         FQDN=`echo "$URL"|awk -F/ '{print $3}'`
     fi
 
-    if [ "$DEVICE_TYPE" = "broadband" ]; then
+    #RPI doesn't have mtls support
+    if [ "$DEVICE_TYPE" = "broadband" ] && [ "$BOX_TYPE" != "rpi" ]; then
         rfcLogging "MTLS enabled"
         TLSRet=` exec_curl_mtls "$CURL_ARGS" "RFC" "$FQDN"`
     elif [ "$DEVICE_TYPE" = "mediaclient" ]; then
