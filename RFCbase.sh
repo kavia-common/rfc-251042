@@ -1785,6 +1785,27 @@ parseConfigValue()
            fi
         fi
 
+        #In WanUnification Enabled builds Wan selection is controlled only by WanManager. Modifying SelectedOperationalMode RFC to set WanManager DMLs
+        if [ "$WanUnificationEnable" == "true" ] && [ "$paramName" == "Device.X_RDKCENTRAL-COM_EthernetWAN.SelectedOperationalMode" ]; then
+            enableDocsis="true"
+            enableEth="true"
+            PersistSelectedInterface="TRUE"
+            case "$configValue" in
+                "DOCSIS") enableEth="false" ;;
+                "Ethernet") enableDocsis="false" ;;
+                "Auto") PersistSelectedInterface="FALSE" ;;
+            esac
+            $RFC_SET "Device.X_RDK_WanManager.Interface.[DOCSIS].Selection.Enable bool" "$enableDocsis"
+            $RFC_SET "Device.X_RDK_WanManager.Interface.[WANOE].Selection.Enable bool" "$enableEth"
+            psmcli set "dmsb.wanmanager.group.1.PersistSelectedInterface" "$PersistSelectedInterface"
+
+            rfcLogging "WanUnification Enabled  Setting WanManager DML instead of Device.X_RDKCENTRAL-COM_EthernetWAN.SelectedOperationalMode to $configValue"
+            rfcLogging "Setting Device.X_RDK_WanManager.Interface.[DOCSIS].Selection.Enable to $enableDocsis"
+            rfcLogging "Setting Device.X_RDK_WanManager.Interface.[WANOE].Selection.Enable $enableEth"
+            rfcLogging "Setting dmsb.wanmanager.group.1.PersistSelectedInterface $PersistSelectedInterface"
+            return 0
+        fi
+
         paramType=`grep "type" /tmp/.paramRFC | tr -s ' ' |cut -f3 -d" " | tr , " "`
         if [ -n "$paramType" ]; then
             rfcLogging "paramType is $paramType"
