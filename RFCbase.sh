@@ -248,6 +248,7 @@ VARIABLEFILE="$RFC_PATH/rfcVariable.ini"
 #Xconf tr69 paramters
 XCONF_SELECTOR_TR181_NAME="Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.XconfSelector"
 XCONF_URL_TR181_NAME="Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Control.XconfUrl"
+XCONF_BS_URL_TR181_NAME="Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.XconfUrl"
 
 #Xconf URL names for reference only, they are configured in Xconf
 # PROD_XCONF_URL="https://xconf.xcal.tv/featureControl/getSettings"
@@ -674,6 +675,46 @@ preProcessJsonResponse()
         rfcState="CONTINUE"
     fi
 }
+
+###########################################################################
+## Validate XConf URL
+###########################################################################
+processXconfUrl()
+{
+    override_xconf_url=$1
+
+    sendHttpRequestToServer "/dev/null" "" $UseCodebig $override_xconf_url
+    rfcLogging "RFC: sendHttpRequestToServer completed"
+
+    if [ $TLSRet -ne 0 ] || [ "x$http_code" != "x200" -a "x$http_code" != "x304" ]; then
+        rfcLogging "RFC: Xconf URL validation failed. Retrying after 10 seconds"
+        sleep 10
+        sendHttpRequestToServer "/dev/null" "" $UseCodebig $override_xconf_url
+    fi
+
+    if [ $TLSRet -ne 0 ] || [ "x$http_code" != "x200" -a "x$http_code" != "x304" ]; then
+        rfcLogging "RFC: Xconf URL validation failed for url: $override_xconf_url"
+        t2CountNotify "SYST_INFO_XCONFURL_set_failed"
+    else
+        rfcLogging "RFC: Xconf URL validation successful for url: $override_xconf_url"
+        setXconfUrl="$RFC_SET -v $override_xconf_url  $XCONF_BS_URL_TR181_NAME "
+        rfcLogging "$setXconfUrl"
+        echo "`/bin/timestamp` `$RFC_SET -v $override_xconf_url  $XCONF_BS_URL_TR181_NAME`" >> $RFC_LOG_FILE
+        setXconfRetCode=$?
+        if [ $setXconfRetCode -eq 0 ]; then
+            rfcLogging "RFC:  updated for $XCONF_BS_URL_TR181_NAME from value old=$paramValue, to new=$override_xconf_url"
+            t2CountNotify "SYST_INFO_XCONFURL_set"
+            if [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
+            then
+                RebootRequired=1
+            fi
+        else
+            rfcLogging "RFC: !!! SET failed for $XCONF_BS_URL_TR181_NAME with status=$setXconfRetCode."
+        fi
+    fi
+}
+
+
 ###########################################################################
 ## Process the response, update the list of variables in rfcVariable.ini ##
 ###########################################################################
@@ -878,26 +919,36 @@ processJsonResponseV()
                                                 fi
                                             fi
                                             if [ "$configValue" != "" ]; then
-                                                value8="$RFC_SET -v $configValue  $paramName "
-                                                rfcLogging "$value8"
-                                                echo "`/bin/timestamp` `$RFC_SET -v $configValue  $paramName`" >> $RFC_LOG_FILE
-                                                setRetCode=$?
-                                                if [ $setRetCode -eq 0 ]; then
+                                                #special handling for XCONF URL
+                                                if [ "$paramName" = "$XCONF_BS_URL_TR181_NAME" ] && [ "$DEVICE_TYPE" = "mediaclient" ]; then
                                                     if [ "$paramValue" != "$configValue" ]; then
-                                                        rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
-                                                        if [ "$paramName" = "$RDK_ACCOUNT_ID" ]
-                                                        then
-                                                            t2CountNotify "SYST_INFO_ACCID_set"
-                                                        fi
-                                                        if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
-                                                        then
-                                                            RebootRequired=1
-                                                        fi
+                                                        rfcLogging "RFC: Processing Xconf URL parameter $paramName with value $configValue"
+                                                        processXconfUrl "$configValue"
                                                     else
-                                                        rfcLogging "RFC:  reapplied for $paramName the same value old=$paramValue, new=$configValue"
+                                                        rfcLogging "RFC: New value=$configValue for $paramName same as old value"
                                                     fi
                                                 else
-                                                    rfcLogging "RFC: !!! SET failed for $paramName with status=$setRetCode."
+                                                    value8="$RFC_SET -v $configValue  $paramName "
+                                                    rfcLogging "$value8"
+                                                    echo "`/bin/timestamp` `$RFC_SET -v $configValue  $paramName`" >> $RFC_LOG_FILE
+                                                    setRetCode=$?
+                                                    if [ $setRetCode -eq 0 ]; then
+                                                        if [ "$paramValue" != "$configValue" ]; then
+                                                            rfcLogging "RFC:  updated for $paramName from value old=$paramValue, to new=$configValue"
+                                                            if [ "$paramName" = "$RDK_ACCOUNT_ID" ]
+                                                            then
+                                                                t2CountNotify "SYST_INFO_ACCID_set"
+                                                            fi
+                                                            if [ "$DEVICE_TYPE" != "broadband" ] && [ "x$ENABLE_MAINTENANCE" == "xtrue" ]
+                                                            then
+                                                                RebootRequired=1
+                                                            fi
+                                                        else
+                                                            rfcLogging "RFC:  reapplied for $paramName the same value old=$paramValue, new=$configValue"
+                                                        fi
+                                                    else
+                                                        rfcLogging "RFC: !!! SET failed for $paramName with status=$setRetCode."
+                                                    fi
                                                 fi
                                             else
                                                 rfcLogging "RFC: !!! EMPTY value for $paramName is rejected."
@@ -1156,6 +1207,7 @@ sendHttpRequestToServer()
     FILENAME=$1
     URL=$2
     TryWithCodeBig=$3
+    OverrideXconfURL=$4
     EnableOCSPStapling="/tmp/.EnableOCSPStapling"
     EnableOCSP="/tmp/.EnableOCSPCA"
 
@@ -1185,7 +1237,11 @@ sendHttpRequestToServer()
         if [ "$BUILD_TYPE" != "prod" ] && [ -f $PERSISTENT_PATH/rfc.properties ]; then
             rfcLogging "Setting URL to $URL from local override"
         else
-            XCONF_BS_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.XconfUrl 2>&1)
+            if [ -n "$OverrideXconfURL" ]; then
+                XCONF_BS_URL=$OverrideXconfURL
+            else
+                XCONF_BS_URL=$(tr181 -g Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Bootstrap.XconfUrl 2>&1)
+            fi
             if [ "$XCONF_BS_URL" ]; then
                 URL="$XCONF_BS_URL/featureControl/getSettings"
                 rfcLogging "Setting URL to $URL from Bootstrap config XCONF_BS_URL:$XCONF_BS_URL"
@@ -1321,6 +1377,12 @@ sendHttpRequestToServer()
     rfcLogging "RFC_TM_Track : Curl return code TLSRet = $TLSRet http_code: $http_code"
     up_time=$(uptime)
     rfcLogging "RFC_TM_Track : uptime = $up_time"
+
+    #returning here if the function is called from processXconfUrl()
+    if [ -n "$OverrideXconfURL" ]; then
+        return
+    fi
+
     maintenance_error_flag=0;
 
     if [ $TLSRet = 0 ] && [ "$http_code" = "404" ]; then
