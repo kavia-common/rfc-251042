@@ -2049,12 +2049,7 @@ then
      tmp_URL="$(dmcli eRT getv Device.DeviceInfo.X_RDKCENTRAL-COM_Syndication.XconfURL | grep string | cut -d":" -f3- | cut -d" " -f2- | tr -d ' ')"
      if [ "$tmp_URL" != "" ]
      then
-        if [ "$partnerId" = "sky-uk" ]
-        then
-           URL="${tmp_URL}/featureControl/getSettings"
-        else
-           URL="${tmp_URL}:443/featureControl/getSettings"
-        fi
+        URL="${tmp_URL}/featureControl/getSettings"
      else
         if [ "$partnerId" != "sky-uk" ]
         then
