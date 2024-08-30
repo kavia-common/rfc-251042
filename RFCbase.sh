@@ -1795,8 +1795,8 @@ parseConfigValue()
                 "Ethernet") enableDocsis="false" ;;
                 "Auto") PersistSelectedInterface="FALSE" ;;
             esac
-            $RFC_SET "Device.X_RDK_WanManager.Interface.[DOCSIS].Selection.Enable bool" "$enableDocsis"
-            $RFC_SET "Device.X_RDK_WanManager.Interface.[WANOE].Selection.Enable bool" "$enableEth"
+            $RFC_SET Device.X_RDK_WanManager.Interface.[DOCSIS].Selection.Enable bool "$enableDocsis"
+            $RFC_SET Device.X_RDK_WanManager.Interface.[WANOE].Selection.Enable bool "$enableEth"
             psmcli set "dmsb.wanmanager.group.1.PersistSelectedInterface" "$PersistSelectedInterface"
 
             rfcLogging "WanUnification Enabled  Setting WanManager DML instead of Device.X_RDKCENTRAL-COM_EthernetWAN.SelectedOperationalMode to $configValue"
