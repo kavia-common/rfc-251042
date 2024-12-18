@@ -1211,6 +1211,7 @@ sendHttpRequestToServer()
     EnableOCSPStapling="/tmp/.EnableOCSPStapling"
     EnableOCSP="/tmp/.EnableOCSPCA"
 
+    MFR_NAME=`sh $RDK_PATH/getDeviceDetails.sh read manufacturer`
     #Create json string
     if [ "$DEVICE_TYPE" = "broadband" ]; then
         rfcGetAccoutId
