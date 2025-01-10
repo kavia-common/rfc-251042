@@ -1302,8 +1302,7 @@ sendHttpRequestToServer()
 
     if [ "$TryWithCodeBig" = "1" ]; then
         rfcLogging "Attempt to get RFC settings"
-
-        SIGN_CMD="configparamgen $rfcSelectorSlot \"$JSONSTR\""
+        SIGN_CMD="GetServiceUrl $rfcSelectorSlot \"$JSONSTR\""
         eval $SIGN_CMD > /tmp/.signedRequest
         CB_SIGNED_REQUEST=`cat /tmp/.signedRequest`
         rm -f /tmp/.signedRequest
@@ -1672,7 +1671,7 @@ checkCodebigAccess()
         request_type=$rfcSelectorSlot
     fi
     local retval=0
-    eval "configparamgen $request_type temp > /dev/null 2>&1"
+    eval "GetServiceUrl $request_type temp > /dev/null 2>&1"
     local checkExitcode=$?
     rfcLogging "Exit code for codebigcheck $checkExitcode"
     if [ $checkExitcode -eq 255 ]; then
@@ -1694,7 +1693,7 @@ CallXconf()
     count=0
     if [ "$DEVICE_TYPE" = "broadband" ]; then
         CB_BLOCK_TIME=1800
-        if [ -f /usr/bin/configparamgen ]; then
+        if [ -f /usr/bin/GetServiceUrl ]; then
             CodebigAvailable=1
             CodeBigFirst=`$RFC_GET Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.CodeBigFirst.Enable | grep value | cut -f3 -d : | cut -f2 -d " "`
             IsCodeBigBlocked
