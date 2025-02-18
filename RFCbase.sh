@@ -699,7 +699,7 @@ processXconfUrl()
         rfcLogging "RFC: Xconf URL validation successful for url: $override_xconf_url"
         setXconfUrl="$RFC_SET -v $override_xconf_url  $XCONF_BS_URL_TR181_NAME "
         rfcLogging "$setXconfUrl"
-        echo "`/bin/timestamp` `$RFC_SET -v $override_xconf_url  $XCONF_BS_URL_TR181_NAME`" >> $RFC_LOG_FILE
+        $RFC_SET -v $override_xconf_url  $XCONF_BS_URL_TR181_NAME
         setXconfRetCode=$?
         if [ $setXconfRetCode -eq 0 ]; then
             rfcLogging "RFC:  updated for $XCONF_BS_URL_TR181_NAME from value old=$paramValue, to new=$override_xconf_url"
@@ -930,7 +930,7 @@ processJsonResponseV()
                                                 else
                                                     value8="$RFC_SET -v $configValue  $paramName "
                                                     rfcLogging "$value8"
-                                                    echo "`/bin/timestamp` `$RFC_SET -v $configValue  $paramName`" >> $RFC_LOG_FILE
+                                                    $RFC_SET -v $configValue  $paramName
                                                     setRetCode=$?
                                                     if [ $setRetCode -eq 0 ]; then
                                                         if [ "$paramValue" != "$configValue" ]; then
