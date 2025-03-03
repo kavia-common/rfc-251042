@@ -2252,7 +2252,7 @@ then
 
         if [ "$DEVICE_TYPE" != "XHC1" ]; then
             if [ ! -f /lib/rdk/cronjobs_update.sh ]; then
-                echo "`/bin/timestamp`" "$cron /bin/sh $RDK_PATH/RFCbase.sh >> $RFC_LOG_FILE 2>&1" >> $current_cron_file
+                echo "$cron /bin/sh $RDK_PATH/RFCbase.sh >> $RFC_LOG_FILE 2>&1" >> $current_cron_file
             else
                sh /lib/rdk/cronjobs_update.sh "update" "RFCbase.sh" "$cron /bin/sh $RDK_PATH/RFCbase.sh >> $RFC_LOG_FILE 2>&1"
             fi
