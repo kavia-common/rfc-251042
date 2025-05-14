@@ -269,23 +269,11 @@ CodebigAvailable=0
 RfcRebootCronNeeded=0
 RebootRequired=0
 
-if [ -f /usr/bin/rdkssacli ]; then
-    if [ "$DEVICE_TYPE" = "broadband" ]; then
-        if [ -f /nvram/certs/devicecert_1.pk12 ]; then
-            useXpkiMtlsLogupload="true"
-            CERT_PATH="/nvram/certs/devicecert_1.pk12"
-        else
-            useXpkiMtlsLogupload="false"
-        fi
-    else
-        if [ -f /opt/certs/devicecert_1.pk12 ]; then
-            useXpkiMtlsLogupload="true"
-            CERT_PATH="/opt/certs/devicecert_1.pk12"
-        else
-            useXpkiMtlsLogupload="false"
-        fi
-    fi
-fi
+
+rfcLogging "Setting MTLS default"
+useXpkiMtlsLogupload="true"
+rfcLogging "xpki based mtls support =$useXpkiMtlsLogupload"
+
 
 if [ "$DEVICE_TYPE" = "XHC1" ] || [ "$DEVICE_TYPE" = "mediaclient" ]; then
     RDK_ACCOUNT_ID="Device.DeviceInfo.X_RDKCENTRAL-COM_RFC.Feature.AccountInfo.AccountID"
