@@ -1216,7 +1216,7 @@ sendHttpRequestToServer()
         if [ -z "$MFR_NAME" ]; then
         JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$rfcPartnerId'&osClass='$(getOsClass)'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
         else
-        JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&Manufacturer='$MFR_NAME'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$rfcPartnerId'&osClass='$(getOsClass)'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
+        JSONSTR='estbMacAddress='$(getEstbMacAddress)'&firmwareVersion='$(getFWVersion)'&env='$(getBuildType)'&model='$(getModel)'&manufacturer='$MFR_NAME'&controllerId='$(getControllerId)'&channelMapId='$(getChannelMapId)'&vodId='$(getVODId)'&partnerId='$rfcPartnerId'&osClass='$(getOsClass)'&accountId='$rfcAccountId'&experience='$(getExperience)'&version=2'
         fi
     else
         rfcVideoGetAccountId
